@@ -30,6 +30,6 @@ redirect_from:
 {% include cv-template.html %}
 
 <div class="cv-download-links">
-  <a href="{{ base_path }}/files/cv.pdf" class="btn btn--primary">Download CV as PDF</a>
-  <a href="{{ base_path }}" class="btn btn--inverse">View Markdown CV</a>
+  <a href="{{ base_path }}/files/Jay_Revolinsky_CV.pdf" class="btn btn--primary">Download CV as PDF</a>
+  <a href="{{ base_path }}/cv" class="btn btn--inverse">View Embedded PDF CV</a>
 </div>

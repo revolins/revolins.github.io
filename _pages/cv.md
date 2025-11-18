@@ -9,58 +9,13 @@ redirect_from:
 
 {% include base_path %}
 
-Education
-======
-* Ph.D in Computer Science & Engineering, Michigan State University, 2027 (expected)
-* M.S. in Computer Science, California State University - Chico, 2023
-* B.S. in Computer Science, California Polytechnic University - Humboldt, 2021
-* B.A. in Biological Anthropology, University of California, Santa Barbara, 2019
-
-Work experience
-======
-* Fall 2025: Applied Scientist Intern
-  * Amazon
-  * Manager: Ashwin Chandramouli
-
-* Fall 2023-Ongoing: Research Assistant
-  * Michigan State University
-  * Supervisor: Dr. Jiliang Tang
-
-* Fall 2022-Spring 2023: Teaching Associate
-  * California State University - Chico
-  * Supervisor: Dr. Kurtis Kredo II
-
-* Spring 2022-Spring 2023: Teaching Assistant
-  * California State University - Chico
-  * Supervisors: Dr. Richard Carter Tillquist, Dr. Ben Juliano, Michael Larson
-  
-<!-- Skills
-======
-* Skill 1
-* Skill 2
-  * Sub-skill 2.1
-  * Sub-skill 2.2
-  * Sub-skill 2.3
-* Skill 3 -->
-
-<!-- Publications
-======
-  <ul>{% for post in site.publications reversed %}
-    {% include archive-single-cv.html %}
-  {% endfor %}</ul>
-  
-Talks
-======
-  <ul>{% for post in site.talks reversed %}
-    {% include archive-single-talk-cv.html  %}
-  {% endfor %}</ul> -->
-  
-<!-- Teaching
-======
-  <ul>{% for post in site.teaching reversed %}
-    {% include archive-single-cv.html %}
-  {% endfor %}</ul>
-  
-Service and leadership
-======
-* Currently signed in to 43 different slack teams -->
+<div style="text-align: center; margin: 20px 0;">
+  <h2>Curriculum Vitae</h2>
+  <p>
+    <a href="{{ base_path }}/files/Jay_Revolinsky_CV.pdf" download="Jay_Revolinsky_CV.pdf" class="btn btn--primary">Download PDF</a>
+  </p>
+  <div style="width: 100%; max-width: 800px; margin: 0 auto;">
+    <object data="{{ base_path }}/files/Jay_Revolinsky_CV.pdf" type="application/pdf" width="100%" height="600px">
+      <p>Your browser doesn't support embedded PDFs. You can <a href="{{ base_path }}/files/Jay_Revolinsky_CV.pdf">download the PDF</a> instead.</p>
+    </object>
+  </div>
