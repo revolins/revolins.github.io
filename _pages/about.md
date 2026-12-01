@@ -7,7 +7,7 @@ redirect_from:
   - /about.html
 ---
 
-I am a fourth-year PhD student in Computer Science and Engineering at Michigan State University. I am advised by Dr. Jiliang Tang within the [DSE Lab](https://dse.cse.msu.edu/index.html). Before joining MSU, I received my M.S in Computer Science at CSU - Chico and my B.S. in Computer Science at Cal Poly - Humboldt. My work has been published at KDD with current (anonymous) submissions under review at 4 separate conferences. I am the recipient of the MSU Engineering Distinguished Fellowship and the [NSF WaterCube NRT Traineeship](https://water.msu.edu/watercube).
+I am a fourth-year PhD student in Computer Science and Engineering at Michigan State University. I am advised by Dr. Jiliang Tang within the [DSE Lab](https://dse.cse.msu.edu/index.html). Before joining MSU, I received my M.S in Computer Science at CSU - Chico and my B.S. in Computer Science at Cal Poly - Humboldt. My work has been published at KDD, NeurIPS, and ALIFE (see [Publications](/publications/)). I am the recipient of the MSU Engineering Distinguished Fellowship and the [NSF WaterCube NRT Traineeship](https://water.msu.edu/watercube).
 
 My research is focused on data mining and machine learning. My main research is on graph machine learning. My current work is focused on graph generative models and graph distribution shift. I am also assisting with applications of graph representation learning for disaster-mitigation policy and [agriculture](http://lees.geo.msu.edu/research/AI4AgSys.html).
 

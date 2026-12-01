@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secretary of State Co-mention Graph</title>
+<meta name="description" content="Interactive co-mention network of the people and countries named in U.S. Secretary of State remarks, 1997 to the present, by era.">
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #fcfcfb;
+    --surface-2: #f2f1ee;
+    --border: #dddcd7;
+    --text: #0b0b0b;
+    --text-2: #52514e;
+    --text-3: #75746f;
+    --accent: #2a78d6;
+    --c-country: #2a78d6;
+    --c-secretary: #eb6834;
+    --c-person: #1baf7a;
+    --c-dim: #e4e3df;
+    --edge: #d1d1d0;
+    --edge-sec: #f8d7c9;
+    --edge-focus: #787878;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface: #1a1a19; --surface-2: #252524; --border: #3a3a38;
+      --text: #f0efec; --text-2: #c3c2b7; --text-3: #9a998f; --accent: #3987e5;
+      --c-country: #3987e5; --c-secretary: #d95926; --c-person: #199e70; --c-dim: #2f2f2d;
+      --edge: #3c3c3b; --edge-sec: #532d1d;
+      --edge-focus: #9a9a98; --shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #1a1a19; --surface-2: #252524; --border: #3a3a38;
+    --text: #f0efec; --text-2: #c3c2b7; --text-3: #9a998f; --accent: #3987e5;
+    --c-country: #3987e5; --c-secretary: #d95926; --c-person: #199e70; --c-dim: #2f2f2d;
+    --edge: #3c3c3b; --edge-sec: #532d1d;
+    --edge-focus: #9a9a98; --shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--surface);
+    color: var(--text);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 420px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 16px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1 1 auto; }
+  select, input[type="search"], button {
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    height: 32px;
+    padding: 0 10px;
+  }
+  select { padding-right: 4px; max-width: 100%; }
+  input[type="search"] { width: 200px; max-width: 100%; }
+  button { cursor: pointer; min-width: 32px; }
+  button:hover, select:hover { background: var(--surface-2); }
+  button[aria-pressed="true"] { background: var(--surface-2); border-color: var(--text-3); }
+  button:disabled, input:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .zoom { display: flex; gap: 4px; }
+  .meta { color: var(--text-2); font-size: 13px; flex: 1 1 100%; }
+
+  main { position: relative; flex: 1 1 auto; min-height: 320px; overflow: hidden; }
+  #graph { position: absolute; inset: 0; }
+  #status {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--text-2); pointer-events: none;
+  }
+
+  .legend {
+    position: absolute; left: 12px; bottom: 10px;
+    display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
+    padding: 6px 10px; border-radius: 6px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    color: var(--text-2); font-size: 12px; pointer-events: none;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  #tooltip {
+    position: absolute; z-index: 5; max-width: 280px; padding: 10px 12px;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow);
+    font-size: 13px; pointer-events: none; display: none;
+  }
+  #tooltip .name { font-weight: 600; font-size: 14px; }
+  #tooltip .kind { color: var(--text-2); }
+  #tooltip .desc { color: var(--text-3); margin-top: 2px; }
+  #tooltip dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 8px 0 0; }
+  #tooltip dt { color: var(--text-2); }
+  #tooltip dd { margin: 0; font-variant-numeric: tabular-nums; }
+  #tooltip .with { margin-top: 6px; color: var(--text-2); }
+
+  #table-view {
+    position: absolute; inset: 0; overflow: auto; background: var(--surface);
+    padding: 8px 16px 16px; display: none;
+  }
+  #table-view table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  #table-view th, #table-view td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); }
+  #table-view th { position: sticky; top: 0; background: var(--surface); color: var(--text-2); font-weight: 600; }
+  #table-view td.num, #table-view th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  footer {
+    padding: 6px 16px 8px; border-top: 1px solid var(--border);
+    color: var(--text-3); font-size: 12px;
+  }
+  footer summary { cursor: pointer; color: var(--text-2); }
+  footer p { margin: 6px 0 2px; max-height: 30vh; overflow: auto; }
+  @media (max-width: 520px) {
+    input[type="search"] { flex: 1 1 140px; }
+    .legend { right: 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="controls">
+    <select id="era" aria-label="Era"></select>
+    <input id="search" type="search" list="names" placeholder="Find a person or country" aria-label="Find a person or country" autocomplete="off">
+    <datalist id="names"></datalist>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+      <button id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out">&minus;</button>
+      <button id="zoom-reset" type="button" title="Reset view" aria-label="Reset view">&#8634;</button>
+    </div>
+    <button id="table-toggle" type="button" aria-pressed="false" aria-controls="table-view">Table</button>
+  </div>
+  <div class="meta" id="meta" aria-live="polite"></div>
+</header>
+<main>
+  <div id="graph" role="img" aria-label="Co-mention network graph"></div>
+  <div id="status">Loading&hellip;</div>
+  <div class="legend" aria-hidden="true">
+    <span><i class="dot" style="background:var(--c-secretary)"></i>Secretary of State</span>
+    <span><i class="dot" style="background:var(--c-person)"></i>Person</span>
+    <span><i class="dot" style="background:var(--c-country)"></i>Country</span>
+    <span>Size = number of links</span>
+  </div>
+  <div id="tooltip" role="tooltip"></div>
+  <div id="table-view">
+    <table>
+      <thead><tr><th>Name</th><th>Type</th><th class="num">Remarks naming it</th><th class="num">Links</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</main>
+<footer>
+  <details id="about">
+    <summary>About this graph</summary>
+    <p id="caption"></p>
+  </details>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/graphology@0.25.4/dist/graphology.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sigma@3.0.2/dist/sigma.min.js"></script>
+<script src="data/eras.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // Sigma's 2D overlays (labels, hover ring) go on CPU-backed canvases. Under GPU-accelerated 2D canvas,
+  // clears made during animation frames can leave the last hover ring on screen after the motion ends.
+  var getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+    if (type === '2d') attrs = Object.assign({ willReadFrequently: true }, attrs);
+    return getContext.call(this, type, attrs);
+  };
+
+  var SigmaCls = window.Sigma && (window.Sigma.Sigma || window.Sigma.default || window.Sigma);
+  // Software WebGL (no GPU) works fine; only a browser with WebGL switched off falls back to the table.
+  var hasWebGL = (function () {
+    try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); }
+    catch (e) { return false; }
+  })();
+  var TYPE_LABEL = { secretary: 'Secretary of State', person: 'Person', country: 'Country' };
+  var fmt = new Intl.NumberFormat('en-US');
+
+  var el = function (id) { return document.getElementById(id); };
+  var eraSelect = el('era'), search = el('search'), names = el('names'), meta = el('meta');
+  var status = el('status'), tooltip = el('tooltip'), container = el('graph');
+  var tableView = el('table-view'), tableToggle = el('table-toggle');
+
+  var graph = new graphology.UndirectedGraph();
+  var renderer = null, tokens = {}, current = null;
+  var hovered = null, pinned = null, neighbors = new Set();
+
+  // ---- Theme: follow the host blog page when embedded, else the site preference or OS ----
+  function hostTheme() {
+    try {
+      if (window.parent !== window) {
+        return window.parent.document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      }
+    } catch (e) { /* cross-origin parent */ }
+    try {
+      var saved = localStorage.getItem('theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch (e) { /* storage blocked */ }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function readTokens() {
+    var cs = getComputedStyle(document.documentElement);
+    ['surface', 'text', 'text-2', 'c-country', 'c-secretary', 'c-person', 'c-dim', 'edge', 'edge-sec', 'edge-focus']
+      .forEach(function (k) { tokens[k] = cs.getPropertyValue('--' + k).trim(); });
+  }
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', hostTheme());
+    readTokens();
+    if (renderer) {
+      renderer.setSetting('labelColor', { color: tokens.text });
+      graph.forEachNode(function (n, a) { graph.setNodeAttribute(n, 'color', tokens['c-' + a.ntype]); });
+      graph.forEachEdge(function (e, a) { graph.setEdgeAttribute(e, 'color', a.kind === 'sec' ? tokens['edge-sec'] : tokens.edge); });
+    }
+  }
+  applyTheme();
+  try {
+    if (window.parent !== window) {
+      new MutationObserver(applyTheme).observe(window.parent.document.documentElement,
+        { attributes: true, attributeFilter: ['data-theme'] });
+    }
+  } catch (e) { /* cross-origin parent */ }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+  // ---- Data loading: one script per era, cached on window.SOS_GRAPH ----
+  function loadEra(key) {
+    window.SOS_GRAPH = window.SOS_GRAPH || {};
+    if (window.SOS_GRAPH[key]) return Promise.resolve(window.SOS_GRAPH[key]);
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'data/' + key + '.js';
+      s.onload = function () { window.SOS_GRAPH[key] ? resolve(window.SOS_GRAPH[key]) : reject(new Error('empty data')); };
+      s.onerror = function () { reject(new Error('could not load ' + s.src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  var year = function (d) { return d.slice(0, 4); };
+
+  function nodeSize(degree) { return 2.5 + 1.5 * Math.sqrt(degree); }
+  function edgeSize(w) { return 0.4 + 0.3 * Math.log1p(w); }
+
+  function buildGraph(data) {
+    stopMotion();
+    graph.clear();
+    base.clear();
+    data.nodes.forEach(function (n) {
+      base.set(n.id, { x: n.x, y: n.y, size: nodeSize(n.degree) });
+      graph.addNode(n.id, {
+        x: n.x, y: n.y, label: n.label, ntype: n.type, size: nodeSize(n.degree),
+        color: tokens['c-' + n.type], info: n,
+      });
+    });
+    data.edges.forEach(function (e) {
+      if (graph.hasEdge(e.s, e.t)) return;
+      graph.addEdge(e.s, e.t, {
+        size: edgeSize(e.w), w: e.w, kind: e.kind,
+        color: e.kind === 'sec' ? tokens['edge-sec'] : tokens.edge,
+      });
+    });
+  }
+
+  // ---- Focus (hover or pinned) dims everything outside the node's neighborhood ----
+  function focusNode() { return hovered || pinned; }
+  function setFocus() {
+    var f = focusNode();
+    neighbors = f ? new Set(graph.neighbors(f)) : new Set();
+    if (f !== lastFocus) { lastFocus = f; setTargets(f); }
+    // Scheduled, not immediate: inside sigma's enter/leave events its hover state is still mid-update.
+    if (renderer) renderer.refresh({ skipIndexation: true, schedule: true });
+  }
+
+  // ---- Motion: the focused node grows and drifts toward the pointer, then tugs its neighbors ----
+  // Nodes move through their x/y/size attributes; `base` keeps the layout so they spring back exactly.
+  var MOTION = {
+    grow: 0.45,          // focused node's size increase
+    drift: 0.35,         // focused node's drift toward the pointer, as a fraction of its radius
+    pull: [0.06, 0.14],  // fraction of the distance a neighbor travels, weakest to strongest tie
+    maxPullPx: 28,       // cap on a neighbor's travel, in screen pixels
+    gapPx: 6,            // neighbors stop this far outside the focused node, so they never cover the cursor
+    staggerMs: 120,      // neighbors start up to this long after the focused node, nearest first
+    stiffness: 0.12,
+    damping: 0.78,
+  };
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var base = new Map(), motion = new Map();
+  var frame = null, lastFrame = 0, lastFocus = null, pointer = null;
+
+  function entry(node) {
+    var m = motion.get(node);
+    if (!m) {
+      m = { dx: 0, dy: 0, ds: 0, vx: 0, vy: 0, vs: 0, tx: 0, ty: 0, ts: 0, start: 0 };
+      motion.set(node, m);
+    }
+    return m;
+  }
+  function graphUnitsPerPx() {
+    var a = renderer.viewportToGraph({ x: 0, y: 0 }), b = renderer.viewportToGraph({ x: 100, y: 0 });
+    return Math.hypot(b.x - a.x, b.y - a.y) / 100;
+  }
+  // Toward the pointer while hovered; with no pointer (search, tap), toward the neighbors' centroid.
+  function driftTarget(f) {
+    var b = base.get(f), m = motion.get(f), tx = 0, ty = 0;
+    if (!b || !m) return;
+    if (pointer && f === hovered) {
+      var p = renderer.viewportToGraph(pointer);
+      tx = p.x - b.x; ty = p.y - b.y;
+    } else {
+      graph.forEachNeighbor(f, function (n) { var nb = base.get(n); tx += nb.x - b.x; ty += nb.y - b.y; });
+    }
+    var len = Math.hypot(tx, ty), cap = MOTION.drift * renderer.scaleSize(b.size) * graphUnitsPerPx();
+    var k = len > cap ? cap / len : 1;
+    m.tx = tx * k; m.ty = ty * k;
+  }
+  function setTargets(f) {
+    if (!renderer) return;
+    if (reduceMotion.matches) return stopMotion(true);
+    motion.forEach(function (m) { m.tx = m.ty = m.ts = 0; m.start = 0; });
+    if (f) {
+      var now = performance.now(), unit = graphUnitsPerPx(), b = base.get(f);
+      var fm = entry(f);
+      fm.ts = MOTION.grow; fm.start = now;
+      driftTarget(f);
+      var grownPx = renderer.scaleSize(b.size) * (1 + MOTION.grow);
+      var maxW = 0;
+      graph.forEachEdge(f, function (e, a) { maxW = Math.max(maxW, Math.log1p(a.w)); });
+      graph.forEachEdge(f, function (e, a, s, t) {
+        var n = s === f ? t : s, nb = base.get(n);
+        var dx = b.x - nb.x, dy = b.y - nb.y, dist = Math.hypot(dx, dy);
+        if (!dist) return;
+        var frac = MOTION.pull[0] + (MOTION.pull[1] - MOTION.pull[0]) * (maxW ? Math.log1p(a.w) / maxW : 0);
+        var keep = (grownPx + renderer.scaleSize(nb.size) + MOTION.gapPx) * unit;
+        var travel = Math.max(0, Math.min(frac * dist, MOTION.maxPullPx * unit, dist - keep));
+        var m = entry(n);
+        m.tx = dx / dist * travel; m.ty = dy / dist * travel;
+        m.start = now + MOTION.staggerMs * Math.min(1, dist / unit / 300);
+      });
+    }
+    kick();
+  }
+  function kick() { if (!frame && motion.size) { lastFrame = performance.now(); frame = requestAnimationFrame(step); } }
+  function step(now) {
+    frame = null;
+    var f = Math.min(Math.max((now - lastFrame) / 16.67, 0), 3);  // frame-rate independent
+    var damp = Math.pow(MOTION.damping, f), moving = false;
+    lastFrame = now;
+    motion.forEach(function (m, node) {
+      if (now < m.start) { moving = true; return; }
+      m.vx = (m.vx + (m.tx - m.dx) * MOTION.stiffness * f) * damp; m.dx += m.vx * f;
+      m.vy = (m.vy + (m.ty - m.dy) * MOTION.stiffness * f) * damp; m.dy += m.vy * f;
+      m.vs = (m.vs + (m.ts - m.ds) * MOTION.stiffness * f) * damp; m.ds += m.vs * f;
+      var b = base.get(node);
+      var settled = Math.abs(m.tx - m.dx) + Math.abs(m.ty - m.dy) + Math.abs(m.vx) + Math.abs(m.vy) < 1e-5 &&
+        Math.abs(m.ts - m.ds) + Math.abs(m.vs) < 1e-3;
+      if (settled && !m.tx && !m.ty && !m.ts) {
+        graph.mergeNodeAttributes(node, { x: b.x, y: b.y, size: b.size });
+        motion.delete(node);
+        return;
+      }
+      graph.mergeNodeAttributes(node, { x: b.x + m.dx, y: b.y + m.dy, size: b.size * (1 + m.ds) });
+      if (!settled) moving = true;
+    });
+    if (moving) frame = requestAnimationFrame(step);
+  }
+  // Stops the animation; with `restore`, snaps every moved node back to the layout.
+  function stopMotion(restore) {
+    if (frame) cancelAnimationFrame(frame);
+    frame = null;
+    if (restore) {
+      motion.forEach(function (m, node) {
+        var b = base.get(node);
+        if (graph.hasNode(node)) graph.mergeNodeAttributes(node, { x: b.x, y: b.y, size: b.size });
+      });
+    }
+    motion.clear();
+    lastFocus = null;
+  }
+
+  function nodeReducer(node, data) {
+    var f = focusNode();
+    if (!f) return data;
+    if (node === f) return Object.assign({}, data, { highlighted: true, zIndex: 2, forceLabel: true });
+    if (neighbors.has(node)) return Object.assign({}, data, { zIndex: 1, forceLabel: true });
+    return Object.assign({}, data, { color: tokens['c-dim'], label: '', zIndex: 0 });
+  }
+  function edgeReducer(edge, data) {
+    var f = focusNode();
+    if (!f) return data;
+    if (graph.hasExtremity(edge, f)) return Object.assign({}, data, { color: tokens['edge-focus'], zIndex: 1 });
+    return Object.assign({}, data, { hidden: true });
+  }
+
+  // Hovered node: a surface ring plus a label pill that stays legible in both themes.
+  function drawHover(ctx, d, settings) {
+    var size = settings.labelSize, font = settings.labelFont;
+    ctx.font = '600 ' + size + 'px ' + font;
+    ctx.fillStyle = tokens.surface;
+    ctx.beginPath(); ctx.arc(d.x, d.y, d.size + 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = tokens.text; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(d.x, d.y, d.size + 2, 0, Math.PI * 2); ctx.stroke();
+    if (!d.label) return;
+    var w = ctx.measureText(d.label).width, x = d.x + d.size + 6, y = d.y;
+    ctx.fillStyle = tokens.surface;
+    ctx.fillRect(x - 3, y - size / 2 - 4, w + 6, size + 8);
+    ctx.fillStyle = tokens.text;
+    ctx.fillText(d.label, x, y + size / 3);
+  }
+
+  function makeRenderer() {
+    renderer = new SigmaCls(graph, container, {
+      labelFont: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif',
+      labelSize: 12,
+      labelWeight: '500',
+      labelColor: { color: tokens.text },
+      labelRenderedSizeThreshold: 9,
+      labelDensity: 0.6,
+      zIndex: true,
+      minCameraRatio: 0.04,
+      maxCameraRatio: 3,
+      nodeReducer: nodeReducer,
+      edgeReducer: edgeReducer,
+      defaultDrawNodeHover: drawHover,
+      allowInvalidContainer: true,
+    });
+
+    renderer.on('enterNode', function (e) {
+      hovered = e.node; container.style.cursor = 'pointer'; setFocus(); showTooltip(e.node);
+    });
+    renderer.on('leaveNode', function () {
+      hovered = null; container.style.cursor = ''; setFocus();
+      pinned ? showTooltip(pinned) : hideTooltip();
+    });
+    renderer.on('clickNode', function (e) { pinned = e.node; setFocus(); showTooltip(e.node); });
+    // sigma 3.0.2 emits leaveNode when the pointer exits the canvas but keeps drawing the hover ring.
+    renderer.on('leaveStage', function () { renderer.hoveredNode = null; });
+    renderer.on('clickStage', function () { pinned = null; hovered = null; setFocus(); hideTooltip(); });
+    renderer.on('afterRender', function () { if (tooltip.dataset.node) placeTooltip(tooltip.dataset.node); });
+
+    container.addEventListener('mousemove', function (e) {
+      var r = container.getBoundingClientRect();
+      pointer = { x: e.clientX - r.left, y: e.clientY - r.top };
+      if (hovered && motion.has(hovered) && !reduceMotion.matches) { driftTarget(hovered); kick(); }
+    });
+    container.addEventListener('mouseleave', function () { pointer = null; });
+  }
+
+  // ---- Tooltip (built with textContent, never innerHTML) ----
+  function add(parent, tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    parent.appendChild(n);
+    return n;
+  }
+  function showTooltip(node) {
+    var a = graph.getNodeAttributes(node), info = a.info, m = current.meta;
+    tooltip.replaceChildren();
+    add(tooltip, 'div', 'name', info.label);
+    add(tooltip, 'div', 'kind', info.role && info.type !== 'secretary' ? TYPE_LABEL[info.type] + ' · ' + info.role : TYPE_LABEL[info.type]);
+    if (info.description) add(tooltip, 'div', 'desc', info.description);
+    var dl = add(tooltip, 'dl');
+    if (info.delivered) { add(dl, 'dt', null, 'Delivered'); add(dl, 'dd', null, fmt.format(info.delivered) + ' remarks'); }
+    if (info.remarks) {
+      add(dl, 'dt', null, 'Named in');
+      add(dl, 'dd', null, fmt.format(info.remarks) + ' of ' + fmt.format(m.remarks) + ' remarks');
+    }
+    add(dl, 'dt', null, 'Links');
+    add(dl, 'dd', null, fmt.format(info.degree));
+
+    var top = graph.edges(node)
+      .filter(function (e) { return graph.getEdgeAttribute(e, 'kind') === 'co'; })
+      .map(function (e) { return { n: graph.opposite(node, e), w: graph.getEdgeAttribute(e, 'w') }; })
+      .sort(function (p, q) { return q.w - p.w; })
+      .slice(0, 3);
+    if (top.length) {
+      add(tooltip, 'div', 'with', 'Most often named with: ' + top.map(function (t) {
+        return graph.getNodeAttribute(t.n, 'label') + ' (' + fmt.format(t.w) + ')';
+      }).join(', '));
+    }
+    tooltip.dataset.node = node;
+    tooltip.style.display = 'block';
+    placeTooltip(node);
+  }
+  function placeTooltip(node) {
+    if (!graph.hasNode(node)) return hideTooltip();
+    var a = graph.getNodeAttributes(node);
+    var p = renderer.graphToViewport(a);
+    var r = renderer.scaleSize(a.size);
+    var W = container.clientWidth, H = container.clientHeight;
+    var tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+    // Below the node (above if there is no room), so the node's own label stays visible.
+    var x = p.x - 16, y = p.y + r + 12;
+    if (y + th > H - 8) y = p.y - r - 12 - th;
+    x = Math.max(8, Math.min(x, W - tw - 8));
+    y = Math.max(8, Math.min(y, H - th - 8));
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = y + 'px';
+  }
+  function hideTooltip() { tooltip.style.display = 'none'; delete tooltip.dataset.node; }
+
+  // ---- Table view (the same data, readable without the canvas) ----
+  function fillTable(data) {
+    var tbody = tableView.querySelector('tbody');
+    tbody.replaceChildren();
+    data.nodes.slice().sort(function (p, q) { return q.degree - p.degree || q.remarks - p.remarks; })
+      .forEach(function (n) {
+        var tr = add(tbody, 'tr');
+        add(tr, 'td', null, n.label);
+        add(tr, 'td', null, TYPE_LABEL[n.type]);
+        add(tr, 'td', 'num', n.remarks ? fmt.format(n.remarks) : '–');
+        add(tr, 'td', 'num', fmt.format(n.degree));
+      });
+  }
+  tableToggle.addEventListener('click', function () {
+    var on = tableToggle.getAttribute('aria-pressed') !== 'true';
+    tableToggle.setAttribute('aria-pressed', String(on));
+    tableView.style.display = on ? 'block' : 'none';
+  });
+
+  // ---- Era switching ----
+  function showEra(key) {
+    status.textContent = 'Loading…';
+    status.style.display = 'flex';
+    return loadEra(key).then(function (data) {
+      current = data;
+      hovered = pinned = null;
+      hideTooltip();
+      var m = data.meta;
+      meta.textContent = m.label + ' · ' + year(m.start) + '–' + year(m.end) + ' · ' +
+        fmt.format(m.remarks) + ' remarks · ' + fmt.format(data.nodes.length) + ' people and countries shown';
+      names.replaceChildren();
+      data.nodes.map(function (n) { return n.label; }).sort().forEach(function (l) {
+        add(names, 'option').value = l;
+      });
+      fillTable(data);
+      el('caption').textContent =
+        'Two names are linked when the same remark mentions both; each node keeps its ' + m.k +
+        ' strongest links (at least ' + m.min_weight + ' shared remarks), and each Secretary links to the ' +
+        m.sec_k + ' names they mention most. Shown: the ' + m.top_n + ' most-named Wikidata-linked people and countries' +
+        (m.usa_omitted ? '; the United States is left out because nearly every remark names it' : '') +
+        '. Names are linked to Wikidata automatically, and about 1 link in 20 points to the wrong person ' +
+        '(usually a namesake). Data: U.S. Secretary of State Speech Dataset, interaction graph build ' + m.build + '.';
+      if (!hasWebGL) {
+        meta.textContent += ' · Table view: WebGL is turned off in this browser, so the graph can’t be drawn';
+        status.style.display = 'none';
+        if (location.hash.slice(1) !== key) history.replaceState(null, '', '#' + key);
+        return;
+      }
+      // Text above and below the canvas is set first so sigma sizes itself to the final layout.
+      buildGraph(data);
+      if (!renderer) {
+        try { makeRenderer(); } catch (e) {
+          renderer = null;
+          throw new Error('this graph needs WebGL, which is turned off or unavailable in this browser');
+        }
+      }
+      // Fix the framing to the layout so nodes moving at the edge don't rescale the view.
+      var xs = data.nodes.map(function (n) { return n.x; }), ys = data.nodes.map(function (n) { return n.y; });
+      renderer.setCustomBBox({ x: [Math.min.apply(null, xs), Math.max.apply(null, xs)],
+                               y: [Math.min.apply(null, ys), Math.max.apply(null, ys)] });
+      renderer.resize();
+      setFocus();
+      renderer.getCamera().setState({ x: 0.5, y: 0.5, ratio: 1, angle: 0 });
+      status.style.display = 'none';
+      if (location.hash.slice(1) !== key) history.replaceState(null, '', '#' + key);
+    }).catch(function (err) {
+      status.textContent = 'Could not load this era (' + err.message + ').';
+    });
+  }
+
+  function findNode(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return null;
+    var exact = null, prefix = null, part = null;
+    graph.forEachNode(function (n, a) {
+      var l = a.label.toLowerCase();
+      if (l === q) exact = exact || n;
+      else if (l.indexOf(q) === 0) prefix = prefix || n;
+      else if (l.indexOf(q) > -1) part = part || n;
+    });
+    return exact || prefix || part;
+  }
+  function goTo(node) {
+    pinned = node; setFocus(); showTooltip(node);
+    var d = renderer.viewportToFramedGraph(renderer.graphToViewport(base.get(node)));
+    renderer.getCamera().animate({ x: d.x, y: d.y, ratio: 0.35 }, { duration: 500 });
+  }
+
+  // ---- Wire up controls ----
+  var eras = window.SOS_GRAPH_ERAS || [];
+  eras.forEach(function (e) {
+    add(eraSelect, 'option', null, e.label + ' (' + year(e.start) + '–' + year(e.end) + ')').value = e.key;
+  });
+  eraSelect.addEventListener('change', function () { search.value = ''; showEra(eraSelect.value); });
+  search.addEventListener('change', function () { var n = findNode(search.value); if (n) goTo(n); });
+  search.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { var n = findNode(search.value); if (n) goTo(n); }
+  });
+  el('zoom-in').addEventListener('click', function () { renderer && renderer.getCamera().animatedZoom({ duration: 250 }); });
+  el('zoom-out').addEventListener('click', function () { renderer && renderer.getCamera().animatedUnzoom({ duration: 250 }); });
+  el('zoom-reset').addEventListener('click', function () { renderer && renderer.getCamera().animatedReset({ duration: 300 }); });
+  el('about').addEventListener('toggle', function () { if (renderer) { renderer.resize(); renderer.refresh(); } });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { pinned = hovered = null; setFocus(); hideTooltip(); }
+  });
+
+  if (!window.graphology || !eras.length || (hasWebGL && !SigmaCls)) {
+    status.textContent = 'The graph libraries or data could not be loaded.';
+    return;
+  }
+  if (!hasWebGL) {
+    tableView.style.display = 'block';
+    tableToggle.setAttribute('aria-pressed', 'true');
+    [tableToggle, search, el('zoom-in'), el('zoom-out'), el('zoom-reset')].forEach(function (b) { b.disabled = true; });
+  }
+  var initial = location.hash.slice(1);
+  if (!eras.some(function (e) { return e.key === initial; })) initial = eras[0].key;
+  eraSelect.value = initial;
+  showEra(initial);
+  window.addEventListener('hashchange', function () {
+    var k = location.hash.slice(1);
+    if (k !== eraSelect.value && eras.some(function (e) { return e.key === k; })) { eraSelect.value = k; showEra(k); }
+  });
+})();
+</script>
+</body>
+</html>
